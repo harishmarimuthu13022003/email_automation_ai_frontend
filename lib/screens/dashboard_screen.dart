@@ -25,65 +25,101 @@ class _DashboardScreenState extends State<DashboardScreen> {
       const EmailActivityScreen(),
     ];
 
-    return Scaffold(
-      body: Row(
-        children: [
-          // 🚀 LEFT SIDEBAR (The React Look)
-          Container(
-            width: 260,
-            color: const Color(0xFF1B1B29),
-            padding: const EdgeInsets.symmetric(vertical: 30),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
-                  child: Row(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        bool isMobile = constraints.maxWidth < 900;
+
+        return Scaffold(
+          key: _drawerKey, // Add a GlobalKey for the drawer
+          drawer: isMobile ? _buildDrawer() : null,
+          appBar: isMobile ? AppBar(
+            backgroundColor: const Color(0xFF1B1B29),
+            title: const Text("Email Automation", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            elevation: 0,
+          ) : null,
+          body: Row(
+            children: [
+              // 🚀 DESKTOP SIDEBAR
+              if (!isMobile)
+                Container(
+                  width: 260,
+                  color: const Color(0xFF1B1B29),
+                  padding: const EdgeInsets.symmetric(vertical: 30),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Container(
-                        width: 40, height: 40,
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).primaryColor,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Center(child: Text("A", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20))),
-                      ),
-                      const SizedBox(width: 12),
-                      const Text("Email Automation", style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: 1)),
+                      _buildLogo(),
+                      const SizedBox(height: 40),
+                      _buildNavItem(0, "Dashboard", Icons.grid_view_rounded),
+                      _buildNavItem(1, "Invoices", Icons.receipt_long_rounded),
+                      _buildNavItem(2, "Leads", Icons.people_alt_rounded),
+                      _buildNavItem(3, "Activity", Icons.mail_outline_rounded),
+                      const Spacer(),
+                      const Divider(color: Colors.white10),
                     ],
                   ),
                 ),
-                const SizedBox(height: 40),
-                _buildNavItem(0, "Dashboard", Icons.grid_view_rounded),
-                _buildNavItem(1, "Invoices", Icons.receipt_long_rounded),
-                _buildNavItem(2, "Leads", Icons.people_alt_rounded),
-                _buildNavItem(3, "Activity", Icons.mail_outline_rounded),
-                const Spacer(),
-                const Divider(color: Colors.white10),
-              ],
-            ),
-          ),
-          
-          // 🖥️ MAIN CONTENT
-          Expanded(
-            child: Container(
-              color: Theme.of(context).scaffoldBackgroundColor,
-              child: Stack(
-                children: [
-                   _pages[_selectedIndex],
-                   Positioned(
-                     bottom: 30, right: 30,
-                     child: FloatingActionButton.extended(
-                        backgroundColor: Theme.of(context).primaryColor,
-                        onPressed: () => Provider.of<DataProvider>(context, listen: false).triggerAgent(),
-                        icon: const Icon(Icons.rocket_launch),
-                        label: const Text("Run AI Agent"),
-                     ),
-                   )
-                ],
+              
+              // 🖥️ MAIN CONTENT
+              Expanded(
+                child: Container(
+                  color: Theme.of(context).scaffoldBackgroundColor,
+                  child: Stack(
+                    children: [
+                       _pages[_selectedIndex],
+                       Positioned(
+                         bottom: isMobile ? 20 : 30, 
+                         right: isMobile ? 20 : 30,
+                         child: FloatingActionButton.extended(
+                            backgroundColor: Theme.of(context).primaryColor,
+                            onPressed: () => Provider.of<DataProvider>(context, listen: false).triggerAgent(),
+                            icon: const Icon(Icons.rocket_launch),
+                            label: isMobile ? const SizedBox() : const Text("Run AI Agent"), // Icon only on mobile
+                         ),
+                       )
+                    ],
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
+        );
+      }
+    );
+  }
+
+  final GlobalKey<ScaffoldState> _drawerKey = GlobalKey<ScaffoldState>();
+
+  Widget _buildLogo() {
+     return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Row(
+        children: [
+          Container(
+            width: 40, height: 40,
+            decoration: BoxDecoration(
+              color: Theme.of(context).primaryColor,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Center(child: Text("A", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20))),
+          ),
+          const SizedBox(width: 12),
+          const Text("Email Automation", style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: 1)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDrawer() {
+    return Drawer(
+      backgroundColor: const Color(0xFF1B1B29),
+      child: ListView(
+        children: [
+          DrawerHeader(child: _buildLogo()),
+          _buildNavItem(0, "Dashboard", Icons.grid_view_rounded),
+          _buildNavItem(1, "Invoices", Icons.receipt_long_rounded),
+          _buildNavItem(2, "Leads", Icons.people_alt_rounded),
+          _buildNavItem(3, "Activity", Icons.mail_outline_rounded),
         ],
       ),
     );
@@ -92,7 +128,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget _buildNavItem(int index, String label, IconData icon) {
     bool active = _selectedIndex == index;
     return GestureDetector(
-      onTap: () => setState(() => _selectedIndex = index),
+      onTap: () {
+        setState(() => _selectedIndex = index);
+        // Auto-close drawer on mobile
+        if (_drawerKey.currentState?.isDrawerOpen ?? false) {
+          Navigator.pop(context);
+        }
+      },
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -127,57 +169,65 @@ class AnalyticsView extends StatelessWidget {
           return const Center(child: CircularProgressIndicator());
         }
 
-        final stats = provider.analytics;
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            double width = constraints.maxWidth;
+            int crossAxisCount = width > 1200 ? 4 : (width > 700 ? 2 : 1);
+            double spacing = width > 700 ? 20.0 : 12.0;
 
-        return Padding(
-          padding: const EdgeInsets.all(32.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('System Overview', style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold)),
-              const Text('Overview of your business performance.', style: TextStyle(color: Colors.grey)),
-              const SizedBox(height: 40),
-              
-                Row(
-                  children: [
-                    Expanded(child: _buildStatCard('Total Revenue', '\$${(provider.analytics['total_revenue'] ?? 0).toStringAsFixed(2).replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (Match m) => "${m[1]},")}', Icons.monetization_on_rounded, Colors.greenAccent)),
-                    const SizedBox(width: 20),
-                    Expanded(child: _buildStatCard('Pending', '\$${(provider.analytics['pending_amount'] ?? 0).toStringAsFixed(2).replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (Match m) => "${m[1]},")}', Icons.hourglass_bottom_rounded, Colors.orangeAccent)),
-                    const SizedBox(width: 20),
-                    Expanded(child: _buildStatCard('Active Invoices', '${provider.analytics['active_invoices'] ?? 0}', Icons.description_rounded, Colors.blueAccent)),
-                    const SizedBox(width: 20),
-                    Expanded(child: _buildStatCard('Total Leads', '${provider.analytics['total_leads'] ?? 0}', Icons.rocket_launch_rounded, Colors.purpleAccent)),
-                ],
-              ),
-              
-              const SizedBox(height: 40),
-              const Text('System Performance', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 20),
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.fromLTRB(20, 40, 20, 20),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.02),
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: Colors.white10),
+            return SingleChildScrollView(
+              padding: EdgeInsets.all(width > 700 ? 32.0 : 16.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('System Overview', style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold)),
+                  const Text('Overview of your business performance.', style: TextStyle(color: Colors.grey)),
+                  const SizedBox(height: 30),
+                  
+                  GridView.count(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    crossAxisCount: crossAxisCount,
+                    crossAxisSpacing: spacing,
+                    mainAxisSpacing: spacing,
+                    childAspectRatio: width > 1200 ? 1.4 : (width > 700 ? 1.6 : 2.2),
+                    children: [
+                      _buildStatCard('Total Revenue', '\$${(provider.analytics['total_revenue'] ?? 0).toStringAsFixed(2).replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (Match m) => "${m[1]},")}', Icons.monetization_on_rounded, Colors.greenAccent),
+                      _buildStatCard('Pending', '\$${(provider.analytics['pending_amount'] ?? 0).toStringAsFixed(2).replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (Match m) => "${m[1]},")}', Icons.hourglass_bottom_rounded, Colors.orangeAccent),
+                      _buildStatCard('Active Invoices', '${provider.analytics['active_invoices'] ?? 0}', Icons.description_rounded, Colors.blueAccent),
+                      _buildStatCard('Total Leads', '${provider.analytics['total_leads'] ?? 0}', Icons.rocket_launch_rounded, Colors.purpleAccent),
+                    ],
                   ),
-                  child: BarChart(
-                    BarChartData(
-                      gridData: const FlGridData(show: false),
-                      titlesData: const FlTitlesData(show: false),
-                      borderData: FlBorderData(show: false),
-                      barGroups: [
-                        _buildBarGroup(0, (provider.analytics['total_leads'] ?? 0).toDouble(), Colors.purpleAccent),
-                        _buildBarGroup(1, (provider.analytics['active_invoices'] ?? 0).toDouble(), Colors.blueAccent),
-                        _buildBarGroup(2, (provider.analytics['pending_amount'] ?? 0).toDouble() / 100, Colors.orangeAccent),
-                        _buildBarGroup(3, (provider.analytics['total_revenue'] ?? 0).toDouble() / 100, Colors.greenAccent),
-                      ],
+                  
+                  const SizedBox(height: 40),
+                  const Text('System Performance', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 20),
+                  Container(
+                    height: 300,
+                    padding: const EdgeInsets.fromLTRB(10, 30, 10, 10),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.02),
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(color: Colors.white10),
+                    ),
+                    child: BarChart(
+                      BarChartData(
+                        gridData: const FlGridData(show: false),
+                        titlesData: const FlTitlesData(show: false),
+                        borderData: FlBorderData(show: false),
+                        barGroups: [
+                          _buildBarGroup(0, (provider.analytics['total_leads'] ?? 0).toDouble(), Colors.purpleAccent),
+                          _buildBarGroup(1, (provider.analytics['active_invoices'] ?? 0).toDouble(), Colors.blueAccent),
+                          _buildBarGroup(2, (provider.analytics['pending_amount'] ?? 0).toDouble() / 100, Colors.orangeAccent),
+                          _buildBarGroup(3, (provider.analytics['total_revenue'] ?? 0).toDouble() / 100, Colors.greenAccent),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              )
-            ],
-          ),
+                ],
+              ),
+            );
+          }
         );
       },
     );
