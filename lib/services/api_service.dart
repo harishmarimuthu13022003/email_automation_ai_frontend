@@ -3,7 +3,9 @@ import 'package:http/http.dart' as http;
 import '../models/models.dart';
 
 class ApiService {
-  static const String baseUrl = 'http://localhost:8001/api';
+  // RUN LOCALLY: flutter run -d chrome
+  static const String baseUrl = 'https://email-automation-ai-backend.onrender.com/api';
+  // static const String baseUrl = 'http://localhost:8001/api';
 
   Future<Map<String, dynamic>> getStats() async {
     try {

@@ -49,7 +49,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         child: const Center(child: Text("A", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20))),
                       ),
                       const SizedBox(width: 12),
-                      const Text("ANTIGRAVITY", style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: 1)),
+                      const Text("Email Automation", style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: 1)),
                     ],
                   ),
                 ),

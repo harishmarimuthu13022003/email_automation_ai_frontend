@@ -18,6 +18,7 @@ build/web/
 *.iws
 
 # Sensitive data
+.env
 *.jks
 *.keystore
 *.p12
